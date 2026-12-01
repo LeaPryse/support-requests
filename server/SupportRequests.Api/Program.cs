@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.OpenApi.Models;
 using SupportRequests.Api.Data;
 using SupportRequests.Api.Infrastructure;
@@ -41,11 +42,18 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ILookupService, LookupService>();
-builder.Services.AddScoped<ISupportRequestService, SupportRequestService>();
+
+// Search results: SupportRequestService wrapped by a short TTL cache (Caching:SearchTtlSeconds, 0 disables).
+// The cache instance is private to this decorator and size-bounded.
+var searchCache = new MemoryCache(new MemoryCacheOptions { SizeLimit = 1000 });
+var searchTtl = TimeSpan.FromSeconds(Math.Max(0, builder.Configuration.GetValue("Caching:SearchTtlSeconds", 60)));
+builder.Services.AddScoped<SupportRequestService>();
+builder.Services.AddScoped<ISupportRequestService>(sp =>
+    new CachedSupportRequestService(sp.GetRequiredService<SupportRequestService>(), searchCache, searchTtl));
 builder.Services.AddScoped<ISavedQueryService, SavedQueryService>();
 builder.Services.AddScoped<INaturalSearchService, NaturalSearchService>();
 
-// Free-text parser chosen by NaturalLanguage:Provider ("Keyword"); unknown values fail fast here.
+// Free-text parser chosen by NaturalLanguage:Provider ("Keyword" | "Llm"; Llm needs ANTHROPIC_API_KEY, else keyword + warning); unknown values fail fast here.
 builder.Services.AddNaturalLanguageParser(builder.Configuration);
 
 builder.Services.AddCors(options =>

@@ -84,7 +84,7 @@ public class KeywordQueryParserTests
     }
 
     [Theory]
-    [InlineData("Llm")]
+    [InlineData("Mock")]
     [InlineData("")]
     [InlineData(null)]
     public void ProviderSelection_UnknownValue_FailsFast(string? provider)

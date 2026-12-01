@@ -9,7 +9,7 @@ POC for the Culture & Sport Administration: search support requests by filters, 
 | Backend | .NET 8 Web API (C#) | Installed SDK 8.0.302 (LTS), clean layering, built-in ProblemDetails/Swagger |
 | Data access | EF Core 8 + SQLite | Zero-install DB, single file, easy seed |
 | Frontend | Angular 20 (`@angular/cli@20`, standalone, signals) + Angular Material 20 | Required version; supports installed Node 26 (needs ^20.19 / ^22.12 / >=24); Material gives table/paginator/select out of the box |
-| Free text -> filters | Keyword parser behind `INaturalLanguageQueryParser` (only implementation; no LLM in this POC) | Works offline, deterministic, testable; a new provider is one class + one config value |
+| Free text -> filters | Anthropic LLM parser (official C# SDK, structured JSON output) behind `INaturalLanguageQueryParser`, with the keyword parser as automatic fallback and a parse cache; `NaturalLanguage:Provider` = `Keyword` \| `Llm` | Real AI when `ANTHROPIC_API_KEY` is set; works offline and deterministically without it; tests never touch the network; a new provider is one class + one config value |
 | Tests | xUnit (server) | Focus on the parser and filter service |
 
 ## 2. Repository layout
@@ -94,7 +94,7 @@ Scaffold the client with `npx @angular/cli@20 new client` (pinned major, not the
 |---|---|
 | Filter by applicant type / field / status / year (list 2023-2025) | `GET /api/support-requests`, `filter-form`, years from `/api/lookups` |
 | Free text -> search parameters -> results | `POST /api/search/natural`, `KeywordQueryParser`, `free-text-query` + chips |
-| LLM / Mock / keyword parser allowed | Keyword parser behind `INaturalLanguageQueryParser` |
+| LLM / Mock / keyword parser allowed | `LlmQueryParser` (Anthropic SDK, validated output, cached) + `KeywordQueryParser` (fallback / no-key mode) behind `INaturalLanguageQueryParser`; response `provider` = `keyword` \| `llm` |
 | Results in a clear table | `results-table` (mat-table, Hebrew labels, paging) |
 | Save frequent queries | `SavedQueries` table, `/api/saved-queries` (list/save/delete), `saved-queries` panel (run = load into form + search) |
 | REST API with Controllers / Services / data access | `Controllers/`, `Services/`, `Data/` |
@@ -112,6 +112,6 @@ Scaffold the client with `npx @angular/cli@20 new client` (pinned major, not the
 Authentication, multi-office/tenant support, dynamic metadata engine, complex infrastructure, Docker/CI.
 
 ## 9. Design questions (to be answered in README)
-1. **Avoid re-running identical queries** - response caching keyed by normalized filters (`IMemoryCache` / output caching with short TTL, invalidated on data change); client-side `shareReplay` for lookups; cache parsed free-text results by normalized text.
-2. **Swap AI providers** - `INaturalLanguageQueryParser` abstraction + provider chosen in configuration (strategy/factory via DI), shared validation of the returned filters, fallback to keyword parser.
+1. **Avoid re-running identical queries** - response caching keyed by normalized filters (`IMemoryCache` / output caching with short TTL, invalidated on data change); client-side `shareReplay` for lookups; cache parsed free-text results by normalized text. Implemented: `CachedSupportRequestService` (TTL `Caching:SearchTtlSeconds`, no invalidation needed because the API is read-only) and `CachingQueryParser` (successful LLM parses only).
+2. **Swap AI providers** - `INaturalLanguageQueryParser` abstraction + provider chosen in configuration (strategy/factory via DI), shared validation of the returned filters, fallback to keyword parser. Implemented as `IClaudeJsonClient` (SDK seam) + `LlmQueryParser` + `KeywordQueryParser`.
 3. **Large data volumes** - server-side paging (keyset for deep pages), indexes on filter columns, projection to DTOs, `AsNoTracking`; in UI: server-side paging/sorting, virtual scroll, debounced search, total-count estimates; for real scale move to PostgreSQL.

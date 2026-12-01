@@ -68,7 +68,7 @@ In request bodies a missing filter property is treated as `null`. In responses a
 
 ### NaturalSearchRequest / NaturalSearchResponse
 - `NaturalSearchRequest`: `text: string` (required), `pageSize?: number` (default 20).
-- `NaturalSearchResponse`: `filters: SearchFilters`, `recognized: boolean`, `provider: string` (lowercase provider id, `"keyword"` in this POC), `results: PagedResult<SupportRequestDto>`.
+- `NaturalSearchResponse`: `filters: SearchFilters`, `recognized: boolean`, `provider: "keyword" | "llm"` (lowercase id of the parser that actually produced the filters; `"keyword"` also when the LLM was configured but failed and the keyword parser answered as fallback), `results: PagedResult<SupportRequestDto>`.
 
 ### SavedQueryDto / CreateSavedQueryRequest
 - `SavedQueryDto`: `id: number`, `name: string`, `filters: SearchFilters`, `freeText: string | null`, `createdAt: string`.
@@ -170,10 +170,11 @@ Response (always page 1):
 {
   "filters": { "applicantType": "NonProfit", "field": "Sport", "status": "Approved", "year": 2025 },
   "recognized": true,
-  "provider": "keyword",
+  "provider": "keyword",   // "keyword" | "llm"
   "results": { "items": [ /* SupportRequestDto */ ], "page": 1, "pageSize": 20, "totalCount": 12 }
 }
 ```
+- Parser selection is server configuration (`NaturalLanguage:Provider` = `Keyword` | `Llm`). With `Llm` and an `ANTHROPIC_API_KEY` the question is parsed by an LLM; on ANY LLM failure (timeout, API error, refusal, invalid output) the keyword parser answers instead, so the endpoint never fails because of the LLM. Without a key the keyword parser is used. The response `provider` tells which one answered. The response shape is identical for both.
 - The service calls `INaturalLanguageQueryParser.ParseAsync`, then runs the same search as `GET /api/support-requests` with the parsed filters, page 1.
 - `recognized = true` when at least one filter was extracted. Unrecognized words are ignored silently (partial recognition is normal).
 - **Nothing recognized** -> still `200`, `recognized: false`, all four filters `null`, and the search is **not** run: `results = { "items": [], "page": 1, "pageSize": <pageSize>, "totalCount": 0 }`.
