@@ -1,15 +1,24 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using SupportRequests.Api.Data;
+using SupportRequests.Api.Infrastructure;
+using SupportRequests.Api.Services;
+using SupportRequests.Api.Services.NaturalLanguage;
 
 const string DevCorsPolicy = "DevClient";
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers + JSON: camelCase, enums as their string names only (no integers).
+// DateOnly is serialized natively as "yyyy-MM-dd"; UTC DateTime values end with "Z".
 builder.Services
-    .AddControllers()
+    .AddControllers(options =>
+    {
+        // Query-string enums: defined names only (case-insensitive); "1", "99", "Foo" -> 400.
+        options.ModelBinderProviders.Insert(0, new StrictEnumModelBinderProvider());
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
@@ -17,21 +26,27 @@ builder.Services
     });
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.MapType<DateOnly>(() => new OpenApiSchema { Type = "string", Format = "date" });
+});
 
 // RFC 7807 ProblemDetails for all error responses.
 builder.Services.AddProblemDetails();
-
-// TODO (phase 4): builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // SQLite database (file path from ConnectionStrings:Default).
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 
-// TODO (phase 4): register services as Scoped (ISupportRequestService, ISavedQueryService, ...).
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ILookupService, LookupService>();
+builder.Services.AddScoped<ISupportRequestService, SupportRequestService>();
+builder.Services.AddScoped<ISavedQueryService, SavedQueryService>();
+builder.Services.AddScoped<INaturalSearchService, NaturalSearchService>();
 
-// TODO (phase 5): register INaturalLanguageQueryParser based on
-//   builder.Configuration["NaturalLanguage:Provider"] ("Keyword").
+// Free-text parser chosen by NaturalLanguage:Provider ("Keyword"); unknown values fail fast here.
+builder.Services.AddNaturalLanguageParser(builder.Configuration);
 
 builder.Services.AddCors(options =>
 {
@@ -51,7 +66,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     await DbSeeder.SeedAsync(db);
 }
 
-// TODO (phase 4): app.UseExceptionHandler(); once the IExceptionHandler is registered.
+app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
