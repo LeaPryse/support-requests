@@ -17,6 +17,7 @@ import {
   EMPTY_FILTERS,
   LookupsDto,
   PagedResult,
+  NaturalSearchProvider,
   SavedQueryDto,
   SearchFilters,
   SupportRequestDto,
@@ -40,7 +41,13 @@ type SearchRequest =
 
 type SearchOutcome =
   | { kind: 'results'; filters: SearchFilters; results: PagedResult<SupportRequestDto> }
-  | { kind: 'recognized'; text: string; filters: SearchFilters; results: PagedResult<SupportRequestDto> }
+  | {
+      kind: 'recognized';
+      text: string;
+      provider: NaturalSearchProvider;
+      filters: SearchFilters;
+      results: PagedResult<SupportRequestDto>;
+    }
   | { kind: 'unrecognized' }
   | { kind: 'failed' };
 
@@ -89,6 +96,7 @@ export class SearchPage {
   protected readonly lastFreeText = signal<string | null>(null);
   protected readonly freeTextState = signal<FreeTextState>('idle');
   private readonly recognizedFilters = signal<SearchFilters | null>(null);
+  protected readonly provider = signal<NaturalSearchProvider | null>(null);
   protected readonly recognizedLabels = computed(() => {
     const filters = this.recognizedFilters();
     return filters ? filterLabels(filters, this.lookups()) : [];
@@ -233,6 +241,7 @@ export class SearchPage {
                   ? {
                       kind: 'recognized',
                       text: request.text,
+                      provider: response.provider,
                       filters: response.filters,
                       results: response.results,
                     }
@@ -255,12 +264,14 @@ export class SearchPage {
         this.appliedFilters.set(outcome.filters);
         this.lastFreeText.set(outcome.text);
         this.recognizedFilters.set(outcome.filters);
+        this.provider.set(outcome.provider);
         this.freeTextState.set('recognized');
         this.showResults(outcome.results);
         break;
       case 'unrecognized':
         // Keep the form and the results unchanged; only show the inline hint.
         this.recognizedFilters.set(null);
+        this.provider.set(null);
         this.freeTextState.set('unrecognized');
         break;
       case 'failed':
@@ -281,6 +292,7 @@ export class SearchPage {
   private forgetFreeText(): void {
     this.lastFreeText.set(null);
     this.recognizedFilters.set(null);
+    this.provider.set(null);
     this.freeTextState.set('idle');
   }
 

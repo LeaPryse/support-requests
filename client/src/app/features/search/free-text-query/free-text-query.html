@@ -15,7 +15,11 @@
     }
   </mat-form-field>
   <button mat-flat-button type="submit" class="ask" [disabled]="loading()">
-    <mat-icon>search</mat-icon>
+    @if (loading()) {
+      <mat-progress-spinner mode="indeterminate" diameter="18" aria-label="טוען" />
+    } @else {
+      <mat-icon>search</mat-icon>
+    }
     חפש
   </button>
 </form>
@@ -29,6 +33,30 @@
           <mat-chip highlighted>{{ label }}</mat-chip>
         }
       </mat-chip-set>
+      @switch (provider()) {
+        @case ('llm') {
+          <span
+            class="provider-badge"
+            data-testid="provider-badge"
+            matTooltip="המודל חילץ את הפרמטרים מהשאלה"
+            tabindex="0"
+          >
+            <mat-icon inline>auto_awesome</mat-icon>
+            נותח באמצעות AI
+          </span>
+        }
+        @case ('keyword') {
+          <span
+            class="provider-badge"
+            data-testid="provider-badge"
+            matTooltip="הפרמטרים זוהו לפי מילון מילות מפתח"
+            tabindex="0"
+          >
+            <mat-icon inline>manage_search</mat-icon>
+            זוהה לפי מילות מפתח
+          </span>
+        }
+      }
     </div>
   }
   @case ('unrecognized') {
