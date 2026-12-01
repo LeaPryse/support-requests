@@ -1,6 +1,6 @@
 namespace SupportRequests.Api.Domain;
 
-/// <summary>Type of the requesting body. Declaration order = display order (docs/API.md).</summary>
+/// <summary>Type of the requesting body. Declaration order = display order.</summary>
 public enum ApplicantType
 {
     NonProfit,

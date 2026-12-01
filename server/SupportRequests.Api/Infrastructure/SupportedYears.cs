@@ -1,6 +1,6 @@
 namespace SupportRequests.Api.Infrastructure;
 
-/// <summary>The support years exposed by the API (docs/API.md: 2023, 2024, 2025).</summary>
+/// <summary>The support years exposed by the API (2023, 2024, 2025).</summary>
 public static class SupportedYears
 {
     public const int Min = 2023;

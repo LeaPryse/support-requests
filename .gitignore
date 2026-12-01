@@ -17,8 +17,10 @@ client/.angular/
 # Secrets / local
 appsettings.*.local.json
 .env
-.claude/settings.local.json
+
+# Local-only: development tooling and planning docs (not part of the submission)
+.claude/
+docs/
 
 # IDE
-.vscode/*
-!.vscode/extensions.json
+.vscode/

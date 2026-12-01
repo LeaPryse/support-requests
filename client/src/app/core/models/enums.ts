@@ -1,4 +1,4 @@
-// String-literal unions mirroring the enums in docs/API.md (section 2).
+// String-literal unions mirroring the server enums (server/SupportRequests.Api/Domain).
 export type ApplicantType = 'NonProfit' | 'LocalAuthority' | 'Association' | 'CulturalInstitution';
 
 export type SupportField = 'Culture' | 'Sport' | 'Museums' | 'Libraries';

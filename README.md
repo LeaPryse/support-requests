@@ -81,8 +81,6 @@ cd client && npm test -- --watch=false    # Karma/Jasmine
 ## מבנה הפרויקט וארכיטקטורה
 
 ```
-.claude/                  סוכנים (agents) ו-skills של Claude Code ששימשו לבניית הפרויקט
-docs/                     PLAN.md (תוכנית), API.md (חוזה ה-API - מקור האמת היחיד)
 server/
   SupportRequests.sln
   SupportRequests.Api/
@@ -110,7 +108,7 @@ client/src/app/
 
 ## סקירת ה-API
 
-החוזה המלא (DTOs, ולידציה, מיון, פורמט שגיאות): [`docs/API.md`](docs/API.md).
+תיעוד אינטראקטיבי של כל ה-endpoints, כולל מבנה ה-DTOs והשגיאות, זמין ב-Swagger UI בכתובת http://localhost:5080/swagger כשה-API רץ. ה-DTOs עצמם נמצאים ב-`server/SupportRequests.Api/Contracts/`.
 
 | שיטה | נתיב | מטרה |
 |---|---|---|
@@ -228,7 +226,3 @@ cd server; dotnet run --project SupportRequests.Api
 - מטמון תוצאות החיפוש הוא בזיכרון ולכל מופע בנפרד (ללא Redis). הוא בטוח רק מפני שה-API לעולם לא כותב בקשות תמיכה.
 - אין migrations, Docker או CI. CORS מופעל עבור `http://localhost:4200` בסביבת Development בלבד, כי הלקוח עובר בדרך כלל דרך ה-proxy של שרת הפיתוח.
 - שאילתות שמורות מאחסנות את ארבעת הפילטרים ואת השאלה המקורית (להצגה בלבד, לא מנותחת שוב). שמות שאילתות שמורות חייבים להיות ייחודיים.
-
-## על התיקייה `.claude/`
-
-התיקייה `.claude/` מכילה את ה-**agents** של Claude Code (architect, backend-dotnet, frontend-angular, database-sqlite, git-publisher) ואת ה-**skills** (מוסכמות API, Angular, SQLite/EF Core, NL parser ו-git) ששימשו לתכנון ולבנייה של הפרויקט.

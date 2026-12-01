@@ -1,4 +1,4 @@
-/** RFC 7807 ProblemDetails as returned by the API (docs/API.md section 7). */
+/** RFC 7807 ProblemDetails as returned by the API (produced by the API exception handler). */
 export interface ProblemDetails {
   type?: string;
   title?: string;
