@@ -28,12 +28,3 @@ export function filterLabels(filters: SearchFilters, lookups: LookupsDto | null)
   }
   return labels;
 }
-
-export function sameFilters(a: SearchFilters, b: SearchFilters): boolean {
-  return (
-    a.applicantType === b.applicantType &&
-    a.field === b.field &&
-    a.status === b.status &&
-    a.year === b.year
-  );
-}

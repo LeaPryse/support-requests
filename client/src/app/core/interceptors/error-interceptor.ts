@@ -33,6 +33,10 @@ export function toMessage(error: HttpErrorResponse): string {
   if (error.status === 0) {
     return NETWORK_ERROR_MESSAGE;
   }
+  // Server errors carry technical (English) details - show a friendly Hebrew message instead.
+  if (error.status === 500) {
+    return GENERIC_ERROR_MESSAGE;
+  }
 
   const problem = asProblemDetails(error.error);
   if (problem) {

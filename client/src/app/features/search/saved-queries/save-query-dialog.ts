@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import {
   AbstractControl,
   FormControl,
+  FormGroup,
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
@@ -33,7 +34,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>שמירת שאילתה</h2>
-    <form (ngSubmit)="onSave()">
+    <form [formGroup]="form" (ngSubmit)="onSave()">
       <mat-dialog-content>
         <p class="summary">{{ data.summary }}</p>
         @if (data.freeText) {
@@ -75,6 +76,8 @@ export class SaveQueryDialog {
     nonNullable: true,
     validators: [notBlank, Validators.maxLength(NAME_MAX_LENGTH)],
   });
+  /** Wrapping group so the <form> gets FormGroupDirective (ngSubmit + no native submit). */
+  protected readonly form = new FormGroup({ name: this.name });
 
   protected onSave(): void {
     if (this.saving()) return;

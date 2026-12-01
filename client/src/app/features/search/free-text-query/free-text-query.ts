@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import {
   AbstractControl,
   FormControl,
+  FormGroup,
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
@@ -52,6 +53,8 @@ export class FreeTextQuery {
     nonNullable: true,
     validators: [trimmedLength(2, this.maxLength), Validators.maxLength(this.maxLength)],
   });
+  /** Wrapping group so the <form> gets FormGroupDirective (ngSubmit + no native submit). */
+  protected readonly form = new FormGroup({ text: this.text });
 
   protected onSubmit(): void {
     if (this.text.invalid) {

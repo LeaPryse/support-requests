@@ -1,4 +1,4 @@
-<form class="free-text" (ngSubmit)="onSubmit()">
+<form class="free-text" [formGroup]="form" (ngSubmit)="onSubmit()">
   <mat-form-field appearance="outline" class="question" subscriptSizing="dynamic">
     <mat-label>שאלה חופשית</mat-label>
     <input

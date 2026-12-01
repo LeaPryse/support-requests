@@ -243,7 +243,7 @@ All errors are RFC 7807 ProblemDetails (`application/problem+json`), produced by
   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
   "title": "Conflict",
   "status": 409,
-  "detail": "A saved query named 'עמותות ספורט שאושרו 2025' already exists."
+  "detail": "כבר קיימת שאילתה שמורה בשם 'עמותות ספורט שאושרו 2025'."
 }
 ```
 
@@ -253,7 +253,7 @@ All errors are RFC 7807 ProblemDetails (`application/problem+json`), produced by
   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
   "title": "Not Found",
   "status": 404,
-  "detail": "Saved query 42 was not found."
+  "detail": "השאילתה השמורה (42) לא נמצאה - ייתכן שכבר נמחקה."
 }
 ```
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SupportRequests.Api.Domain;
+using SupportRequests.Api.Infrastructure;
 
 namespace SupportRequests.Api.Data;
 
@@ -11,7 +12,7 @@ namespace SupportRequests.Api.Data;
 public static class DbSeeder
 {
     public const int TargetSupportRequestCount = 180;
-    public static readonly int[] Years = [2023, 2024, 2025];
+    public static readonly int[] Years = [.. SupportedYears.All];
 
     private const int RandomSeed = 2025;
 

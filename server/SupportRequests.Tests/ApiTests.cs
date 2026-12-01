@@ -341,7 +341,7 @@ public class ApiTests : IClassFixture<TestWebApplicationFactory>
         Assert.Equal(ProblemJson, deleteAgain.Content.Headers.ContentType?.MediaType);
         using var notFound = JsonDocument.Parse(await deleteAgain.Content.ReadAsStringAsync());
         Assert.Equal("Not Found", notFound.RootElement.GetProperty("title").GetString());
-        Assert.Equal($"Saved query {id} was not found.", notFound.RootElement.GetProperty("detail").GetString());
+        Assert.Equal($"השאילתה השמורה ({id}) לא נמצאה - ייתכן שכבר נמחקה.", notFound.RootElement.GetProperty("detail").GetString());
     }
 
     [Fact]

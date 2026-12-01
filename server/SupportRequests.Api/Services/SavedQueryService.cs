@@ -75,10 +75,10 @@ public sealed class SavedQueryService(AppDbContext db, TimeProvider timeProvider
         var deleted = await db.SavedQueries.Where(q => q.Id == id).ExecuteDeleteAsync(ct);
         if (deleted == 0)
         {
-            throw new NotFoundException($"Saved query {id} was not found.");
+            throw new NotFoundException($"השאילתה השמורה ({id}) לא נמצאה - ייתכן שכבר נמחקה.");
         }
     }
 
     private static ConflictException DuplicateName(string name, Exception? inner = null) =>
-        new($"A saved query named '{name}' already exists.", inner);
+        new($"כבר קיימת שאילתה שמורה בשם '{name}'.", inner);
 }
