@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using SupportRequests.Api.Data;
 
 const string DevCorsPolicy = "DevClient";
 
@@ -22,8 +24,9 @@ builder.Services.AddProblemDetails();
 
 // TODO (phase 4): builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-// TODO (phase 3, database-sqlite): register AppDbContext with
-//   builder.Configuration.GetConnectionString("Default") via UseSqlite(...).
+// SQLite database (file path from ConnectionStrings:Default).
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 
 // TODO (phase 4): register services as Scoped (ISupportRequestService, ISavedQueryService, ...).
 
@@ -40,7 +43,13 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// TODO (phase 3): ensure the database is created and run DbSeeder.SeedAsync at startup.
+// Create the schema (EnsureCreated - no migrations in this POC) and seed it (idempotent).
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.EnsureCreatedAsync();
+    await DbSeeder.SeedAsync(db);
+}
 
 // TODO (phase 4): app.UseExceptionHandler(); once the IExceptionHandler is registered.
 app.UseStatusCodePages();
