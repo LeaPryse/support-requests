@@ -9,7 +9,7 @@ public class KeywordQueryParserTests
 {
     /// <summary>"Now" is fixed to 2025-06-15 so relative years are deterministic.</summary>
     private static readonly KeywordQueryParser Parser =
-        new(new FixedTimeProvider(new DateTimeOffset(2025, 6, 15, 12, 0, 0, TimeSpan.Zero)));
+        new(TestKeywords.Default, new FixedTimeProvider(new DateTimeOffset(2025, 6, 15, 12, 0, 0, TimeSpan.Zero)));
 
     public static TheoryData<string, ApplicantType?, SupportField?, RequestStatus?, int?> Cases => new()
     {
@@ -64,7 +64,7 @@ public class KeywordQueryParserTests
     [Fact]
     public async Task RelativeYear_OutsideSupportedYears_IsIgnored()
     {
-        var parser = new KeywordQueryParser(new FixedTimeProvider(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
+        var parser = new KeywordQueryParser(TestKeywords.Default, new FixedTimeProvider(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
 
         var thisYear = await parser.ParseAsync("ספורט השנה", CancellationToken.None);
         var lastYear = await parser.ParseAsync("ספורט בשנה שעברה", CancellationToken.None);

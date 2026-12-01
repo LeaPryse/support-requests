@@ -94,4 +94,64 @@ public class ProviderSelectionTests
 
         Assert.Contains("Keyword, Llm", ex.Message);
     }
+
+    [Theory]
+    [InlineData("Keyword")]
+    [InlineData("Llm")]
+    public void MissingKeywordsFile_FailsFast_NamingThePath(string provider)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "does-not-exist-keywords.json");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Build(new()
+        {
+            ["NaturalLanguage:Provider"] = provider,
+            ["NaturalLanguage:KeywordsFile"] = path,
+        }));
+
+        Assert.Contains(path, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("Keyword")]
+    [InlineData("Llm")]
+    public void InvalidKeywordsFile_FailsFast_WithPathAndProblem(string provider)
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, File.ReadAllText(KeywordDictionaryLoader.DefaultPath())
+                .Replace("\"NonProfit\"", "\"NonProfitt\""));
+
+            var ex = Assert.Throws<InvalidOperationException>(() => Build(new()
+            {
+                ["NaturalLanguage:Provider"] = provider,
+                ["NaturalLanguage:KeywordsFile"] = file,
+            }));
+
+            Assert.Contains(file, ex.Message);
+            Assert.Contains("NonProfitt", ex.Message);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void KeywordsFile_Override_IsUsed()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, File.ReadAllText(KeywordDictionaryLoader.DefaultPath())
+                .Replace("\"עמותה\"", "\"עמותה\", \"שגרירות\""));
+            using var sp = Build(new() { ["NaturalLanguage:Provider"] = "Keyword", ["NaturalLanguage:KeywordsFile"] = file });
+
+            Assert.True(sp.GetRequiredService<KeywordDictionary>().TryGetWord("שגרירות", out _));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }

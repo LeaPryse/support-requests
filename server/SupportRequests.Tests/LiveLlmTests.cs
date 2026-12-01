@@ -29,7 +29,7 @@ public class LiveLlmTests
         var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         var options = Options.Create(new LlmOptions());
         var client = new AnthropicClaudeJsonClient(configuration, options);
-        return new LlmQueryParser(client, new KeywordQueryParser(TimeProvider.System), TimeProvider.System,
+        return new LlmQueryParser(client, new KeywordQueryParser(TestKeywords.Default, TimeProvider.System), TestKeywords.Default, TimeProvider.System,
             options, NullLogger<LlmQueryParser>.Instance);
     }
 

@@ -15,6 +15,7 @@ namespace SupportRequests.Api.Services.NaturalLanguage;
 public sealed class LlmQueryParser(
     IClaudeJsonClient client,
     KeywordQueryParser fallback,
+    KeywordDictionary dictionary,
     TimeProvider timeProvider,
     IOptions<LlmOptions> options,
     ILogger<LlmQueryParser> logger) : INaturalLanguageQueryParser
@@ -49,7 +50,7 @@ public sealed class LlmQueryParser(
         try
         {
             var completion = await client.CompleteJsonAsync(
-                BuildSystemPrompt(timeProvider.GetLocalNow().Date), text, Schema, timeout.Token);
+                BuildSystemPrompt(timeProvider.GetLocalNow().Date, dictionary), text, Schema, timeout.Token);
 
             if (string.Equals(completion.StopReason, "refusal", StringComparison.OrdinalIgnoreCase))
             {
@@ -155,15 +156,15 @@ public sealed class LlmQueryParser(
         return year;
     }
 
-    internal static string BuildSystemPrompt(DateTime today) =>
+    internal static string BuildSystemPrompt(DateTime today, KeywordDictionary dictionary) =>
         $"""
         You convert a Hebrew question about support requests of the Israeli Culture and Sport Administration into search filters.
         Today's date is {today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.
 
         Filters (all optional) and the allowed values, with Hebrew synonyms:
-        - applicantType: {Values<ApplicantType>(e => e.Label(), ApplicantTypeSynonyms)}
-        - field: {Values<SupportField>(e => e.Label(), new Dictionary<SupportField, string>())}
-        - status: {Values<RequestStatus>(e => e.Label(), StatusSynonyms)}
+        - applicantType: {Values<ApplicantType>(e => e.Label(), dictionary.WordsFor)}
+        - field: {Values<SupportField>(e => e.Label(), dictionary.WordsFor)}
+        - status: {Values<RequestStatus>(e => e.Label(), dictionary.WordsFor)}
         - year: an integer {SupportedYears.Min}-{SupportedYears.Max}
 
         Rules:
@@ -175,22 +176,16 @@ public sealed class LlmQueryParser(
         - Answer only with the JSON object defined by the schema.
         """;
 
-    private static readonly Dictionary<ApplicantType, string> ApplicantTypeSynonyms = new()
-    {
-        [ApplicantType.NonProfit] = "עמותות",
-        [ApplicantType.LocalAuthority] = "עירייה, מועצה, רשויות מקומיות",
-        [ApplicantType.Association] = "אגודות",
-        [ApplicantType.CulturalInstitution] = "מוסדות תרבות",
-    };
+    private const int MaxSynonymsPerValue = 8;
 
-    private static readonly Dictionary<RequestStatus, string> StatusSynonyms = new()
-    {
-        [RequestStatus.InReview] = "בטיפול",
-    };
-
-    private static string Values<T>(Func<T, string> label, Dictionary<T, string> synonyms) where T : struct, Enum =>
+    /// <summary>"Name = Label (word1, word2, ...)" per enum value; words come from the shared keyword dictionary.</summary>
+    private static string Values<T>(Func<T, string> label, Func<T, IReadOnlyList<string>> wordsFor) where T : struct, Enum =>
         string.Join("; ", Enum.GetValues<T>().Select(e =>
-            $"{e} = {label(e)}" + (synonyms.TryGetValue(e, out var s) ? $" ({s})" : string.Empty)));
+        {
+            var l = label(e);
+            var words = wordsFor(e).Where(w => w != l).Take(MaxSynonymsPerValue).ToList();
+            return $"{e} = {l}" + (words.Count > 0 ? $" ({string.Join(", ", words)})" : string.Empty);
+        }));
 
     internal static readonly IReadOnlyDictionary<string, JsonElement> Schema = BuildSchema();
 

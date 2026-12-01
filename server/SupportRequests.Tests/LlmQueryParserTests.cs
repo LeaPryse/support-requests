@@ -33,7 +33,7 @@ public class LlmQueryParserTests
     private static readonly FixedTimeProvider Clock = new(new DateTimeOffset(2025, 6, 15, 12, 0, 0, TimeSpan.Zero));
 
     private static LlmQueryParser Create(FakeClaudeClient client, int timeoutSeconds = 10) =>
-        new(client, new KeywordQueryParser(Clock), Clock,
+        new(client, new KeywordQueryParser(TestKeywords.Default, Clock), TestKeywords.Default, Clock,
             Options.Create(new LlmOptions { TimeoutSeconds = timeoutSeconds }), NullLogger<LlmQueryParser>.Instance);
 
     [Fact]

@@ -10,6 +10,8 @@ public static class NaturalLanguageServiceCollectionExtensions
         "NaturalLanguage:Provider is 'Llm' but ANTHROPIC_API_KEY is not set; using the keyword parser instead. " +
         "Set the ANTHROPIC_API_KEY environment variable to enable the AI parser.";
 
+    public const string KeywordsFileConfigKey = "NaturalLanguage:KeywordsFile";
+
     private const int ParseCacheMaxEntries = 1000;
 
     /// <summary>
@@ -22,8 +24,14 @@ public static class NaturalLanguageServiceCollectionExtensions
         this IServiceCollection services, IConfiguration configuration)
     {
         var provider = configuration[ProviderConfigKey];
+        var normalized = provider?.Trim().ToLowerInvariant();
+        if (normalized is KeywordQueryParser.ProviderId or LlmQueryParser.ProviderId)
+        {
+            // Eager: a missing or invalid dictionary file stops the startup right here.
+            services.AddSingleton(KeywordDictionaryLoader.Load(ResolveKeywordsPath(configuration)));
+        }
 
-        switch (provider?.Trim().ToLowerInvariant())
+        switch (normalized)
         {
             case KeywordQueryParser.ProviderId:
                 services.AddSingleton<INaturalLanguageQueryParser, KeywordQueryParser>();
@@ -57,6 +65,18 @@ public static class NaturalLanguageServiceCollectionExtensions
         }
 
         return services;
+    }
+
+    /// <summary>
+    /// <c>NaturalLanguage:KeywordsFile</c>: an absolute path, or relative to the current directory; when unset,
+    /// <c>Keywords/keywords.he.json</c> next to the application binaries.
+    /// </summary>
+    private static string ResolveKeywordsPath(IConfiguration configuration)
+    {
+        var configured = configuration[KeywordsFileConfigKey];
+        return string.IsNullOrWhiteSpace(configured)
+            ? KeywordDictionaryLoader.DefaultPath()
+            : Path.GetFullPath(configured.Trim());
     }
 
     /// <summary>Logs the "no API key" warning once, when the host starts.</summary>

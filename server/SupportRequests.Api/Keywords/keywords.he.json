@@ -1,0 +1,36 @@
+{
+  // Hebrew keyword dictionary shared by the keyword parser and the AI prompt.
+  // To add a word: add a string to the right array and restart the API.
+  // Keys are the C# enum names. A word may have only ONE meaning across the whole file.
+  "applicantType": {
+    "NonProfit": ["עמותה", "עמותות", "עמותת"],
+    "LocalAuthority": ["רשות", "רשויות", "עירייה", "מועצה", "עיריה", "עיריות", "עיריית", "מועצות", "מועצת", "מקומית", "מקומיות"],
+    "Association": ["אגודה", "אגודות", "אגודת"],
+    "CulturalInstitution": []
+  },
+  "field": {
+    "Culture": ["תרבות"],
+    "Sport": ["ספורט"],
+    "Museums": ["מוזיאון", "מוזיאונים", "מוזאון", "מוזאונים"],
+    "Libraries": ["ספרייה", "ספריה", "ספריות"]
+  },
+  "status": {
+    "Submitted": ["הוגשה", "הוגשו", "הוגש", "הגשה"],
+    "InReview": ["בבדיקה", "בדיקה", "בטיפול"],
+    "Approved": ["אושרה", "אושרו", "אושר", "מאושרות", "מאושרת", "מאושרים", "מאושר"],
+    "Rejected": ["נדחתה", "נדחו", "נדחה", "דחויות", "דחויה", "דחויים"]
+  },
+  // Offset from the current year: 0 = this year, -1 = last year.
+  "relativeYear": {
+    "0": ["השנה"],
+    "-1": ["אשתקד"]
+  },
+  // Multi-word phrases are matched before single words.
+  "phrases": [
+    { "words": ["מוסד", "תרבות"], "applicantType": "CulturalInstitution" },
+    { "words": ["מוסדות", "תרבות"], "applicantType": "CulturalInstitution" },
+    { "words": ["רשות", "מקומית"], "applicantType": "LocalAuthority" },
+    { "words": ["רשויות", "מקומיות"], "applicantType": "LocalAuthority" },
+    { "words": ["שנה", "שעברה"], "relativeYear": -1 }
+  ]
+}

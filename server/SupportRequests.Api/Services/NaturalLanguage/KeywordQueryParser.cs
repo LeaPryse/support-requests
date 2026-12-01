@@ -15,73 +15,13 @@ namespace SupportRequests.Api.Services.NaturalLanguage;
 /// <item>For each filter the first match wins; unknown words are ignored.</item>
 /// </list>
 /// </summary>
-public sealed partial class KeywordQueryParser(TimeProvider timeProvider) : INaturalLanguageQueryParser
+public sealed partial class KeywordQueryParser(KeywordDictionary dictionary, TimeProvider timeProvider) : INaturalLanguageQueryParser
 {
     public const string ProviderId = "keyword";
 
     private const string PrefixLetters = "הובלמשכ";
     private const int MaxPrefixLength = 3;
     private const int MinStemLength = 2;
-
-    private sealed record Keyword(
-        ApplicantType? ApplicantType = null,
-        SupportField? Field = null,
-        RequestStatus? Status = null,
-        int? RelativeYearOffset = null);
-
-    private static readonly Keyword NonProfit = new(ApplicantType: ApplicantType.NonProfit);
-    private static readonly Keyword LocalAuthority = new(ApplicantType: ApplicantType.LocalAuthority);
-    private static readonly Keyword Association = new(ApplicantType: ApplicantType.Association);
-    private static readonly Keyword CulturalInstitution = new(ApplicantType: ApplicantType.CulturalInstitution);
-    private static readonly Keyword Culture = new(Field: SupportField.Culture);
-    private static readonly Keyword Sport = new(Field: SupportField.Sport);
-    private static readonly Keyword Museums = new(Field: SupportField.Museums);
-    private static readonly Keyword Libraries = new(Field: SupportField.Libraries);
-    private static readonly Keyword Submitted = new(Status: RequestStatus.Submitted);
-    private static readonly Keyword InReview = new(Status: RequestStatus.InReview);
-    private static readonly Keyword Approved = new(Status: RequestStatus.Approved);
-    private static readonly Keyword Rejected = new(Status: RequestStatus.Rejected);
-    private static readonly Keyword ThisYear = new(RelativeYearOffset: 0);
-    private static readonly Keyword LastYear = new(RelativeYearOffset: -1);
-
-    /// <summary>Multi-word phrases, matched before single words (longest first).</summary>
-    private static readonly (string[] Words, Keyword Keyword)[] Phrases =
-    [
-        (["מוסד", "תרבות"], CulturalInstitution),
-        (["מוסדות", "תרבות"], CulturalInstitution),
-        (["רשות", "מקומית"], LocalAuthority),
-        (["רשויות", "מקומיות"], LocalAuthority),
-        (["שנה", "שעברה"], LastYear),
-    ];
-
-    private static readonly Dictionary<string, Keyword> Words = new(StringComparer.Ordinal)
-    {
-        // ApplicantType
-        ["עמותה"] = NonProfit, ["עמותות"] = NonProfit, ["עמותת"] = NonProfit,
-        ["רשות"] = LocalAuthority, ["רשויות"] = LocalAuthority,
-        ["מקומית"] = LocalAuthority, ["מקומיות"] = LocalAuthority,
-        ["עירייה"] = LocalAuthority, ["עיריה"] = LocalAuthority, ["עיריות"] = LocalAuthority, ["עיריית"] = LocalAuthority,
-        ["מועצה"] = LocalAuthority, ["מועצות"] = LocalAuthority, ["מועצת"] = LocalAuthority,
-        ["אגודה"] = Association, ["אגודות"] = Association, ["אגודת"] = Association,
-
-        // SupportField
-        ["תרבות"] = Culture,
-        ["ספורט"] = Sport,
-        ["מוזיאון"] = Museums, ["מוזיאונים"] = Museums, ["מוזאון"] = Museums, ["מוזאונים"] = Museums,
-        ["ספרייה"] = Libraries, ["ספריה"] = Libraries, ["ספריות"] = Libraries,
-
-        // RequestStatus
-        ["הוגשה"] = Submitted, ["הוגשו"] = Submitted, ["הוגש"] = Submitted, ["הגשה"] = Submitted,
-        ["בבדיקה"] = InReview, ["בדיקה"] = InReview, ["בטיפול"] = InReview,
-        ["אושרה"] = Approved, ["אושרו"] = Approved, ["אושר"] = Approved,
-        ["מאושרות"] = Approved, ["מאושרת"] = Approved, ["מאושרים"] = Approved, ["מאושר"] = Approved,
-        ["נדחתה"] = Rejected, ["נדחו"] = Rejected, ["נדחה"] = Rejected,
-        ["דחויות"] = Rejected, ["דחויה"] = Rejected, ["דחויים"] = Rejected,
-
-        // Relative years
-        ["השנה"] = ThisYear,
-        ["אשתקד"] = LastYear,
-    };
 
     public Task<ParsedQuery> ParseAsync(string text, CancellationToken ct)
     {
@@ -98,7 +38,7 @@ public sealed partial class KeywordQueryParser(TimeProvider timeProvider) : INat
         while (i < tokens.Count)
         {
             var (keyword, length) = MatchAt(tokens, i);
-            if (keyword is null)
+            if (keyword is not { } meaning)
             {
                 if (!tokens[i].Any(char.IsDigit))
                 {
@@ -109,10 +49,10 @@ public sealed partial class KeywordQueryParser(TimeProvider timeProvider) : INat
                 continue;
             }
 
-            applicantType ??= keyword.ApplicantType;
-            field ??= keyword.Field;
-            status ??= keyword.Status;
-            if (keyword.RelativeYearOffset is { } offset)
+            applicantType ??= meaning.ApplicantType;
+            field ??= meaning.Field;
+            status ??= meaning.Status;
+            if (meaning.RelativeYearOffset is { } offset)
             {
                 relativeYear ??= timeProvider.GetLocalNow().Year + offset;
             }
@@ -129,30 +69,30 @@ public sealed partial class KeywordQueryParser(TimeProvider timeProvider) : INat
         return Task.FromResult(new ParsedQuery(applicantType, field, status, year, hints, ProviderId));
     }
 
-    private static (Keyword? Keyword, int Length) MatchAt(IReadOnlyList<string> tokens, int index)
+    private (KeywordMeaning? Keyword, int Length) MatchAt(IReadOnlyList<string> tokens, int index)
     {
-        foreach (var (phraseWords, keyword) in Phrases)
+        foreach (var (phraseWords, keyword) in dictionary.Phrases)
         {
-            if (index + phraseWords.Length > tokens.Count)
+            if (index + phraseWords.Count > tokens.Count)
             {
                 continue;
             }
 
             var all = true;
-            for (var j = 0; j < phraseWords.Length && all; j++)
+            for (var j = 0; j < phraseWords.Count && all; j++)
             {
                 all = Candidates(tokens[index + j]).Contains(phraseWords[j], StringComparer.Ordinal);
             }
 
             if (all)
             {
-                return (keyword, phraseWords.Length);
+                return (keyword, phraseWords.Count);
             }
         }
 
         foreach (var candidate in Candidates(tokens[index]))
         {
-            if (Words.TryGetValue(candidate, out var keyword))
+            if (dictionary.TryGetWord(candidate, out var keyword))
             {
                 return (keyword, 1);
             }
