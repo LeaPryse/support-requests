@@ -21,7 +21,7 @@ description: Data-layer conventions for SQLite + EF Core 8 in this project - ent
 | Year | int | 2023-2025 |
 | RequestedAmount | decimal | |
 | ApprovedAmount | decimal? | only when Approved |
-| SubmittedAt | date | within Year |
+| SubmittedAt | date (`DateOnly`) | within Year |
 | Description | text? | short |
 
 Indexes: one on each of ApplicantType, Field, Status, Year, plus a composite `(Year, Status)`.
@@ -30,11 +30,13 @@ Indexes: one on each of ApplicantType, Field, Status, Year, plus a composite `(Y
 | Column | Type | Notes |
 |---|---|---|
 | Id | int PK | |
-| Name | text | required, max 100, unique |
+| Name | text | required, max 100 (stored trimmed), unique index -> API returns 409 on duplicate |
 | ApplicantType / Field / Status | text? (enum) | null = any |
 | Year | int? | null = any |
-| FreeText | text? | original free-text question, if the query came from one |
-| CreatedAt | datetime | UTC |
+| FreeText | text? | max 500; original free-text question, if the query came from one (display only, never re-parsed) |
+| CreatedAt | datetime | UTC; SQLite loses `DateTimeKind`, so add a value converter that reads it back with `DateTimeKind.Utc` |
+
+A saved query stores filters (the four nullable columns) + optional FreeText. In the API they are exposed as the shared `filters` object (`SearchFilters`), see `docs/API.md`.
 
 ## Rules
 - Configure via `IEntityTypeConfiguration<T>` classes in `Data/Configurations/`.

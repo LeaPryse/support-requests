@@ -44,13 +44,13 @@ Tables: `SupportRequests` (~180 seeded rows) and `SavedQueries` (2-3 seeded rows
 | Method | Route | Purpose |
 |---|---|---|
 | GET | /api/lookups | enum options with Hebrew labels + years |
-| GET | /api/support-requests?applicantType&field&status&year&page&pageSize | filtered, paged search |
-| POST | /api/search/natural `{ text }` | parse free text -> filters + first page of results |
-| GET | /api/saved-queries | list saved queries |
-| POST | /api/saved-queries | save current filters (name required, unique) |
-| DELETE | /api/saved-queries/{id} | delete |
+| GET | /api/support-requests?applicantType&field&status&year&page&pageSize | filtered, paged search (order: submittedAt desc, id asc; pageSize 1..100, default 20) |
+| POST | /api/search/natural `{ text, pageSize? }` | parse free text -> filters + page 1 of results (`recognized: false` -> no search, empty results) |
+| GET | /api/saved-queries | list saved queries (newest first) |
+| POST | /api/saved-queries `{ name, filters, freeText? }` | save current filters + optional original question (name required, unique -> 409) |
+| DELETE | /api/saved-queries/{id} | delete (204 / 404) |
 
-Running a saved query = the client loads its filters into the form and calls the search endpoint (no separate "run" endpoint needed).
+Running a saved query = the client loads its filters into the form and calls `GET /api/support-requests` (no separate "run" endpoint; `freeText` is display-only and never re-parsed).
 
 ## 5. UI (single page, Hebrew, RTL)
 ```

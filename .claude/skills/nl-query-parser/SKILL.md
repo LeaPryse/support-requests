@@ -35,9 +35,10 @@ Register the implementation in `Program.cs` by switch on this value. Only `Keywo
   - ApplicantType: עמותה/עמותות -> NonProfit; רשות/רשויות/מקומית/עירייה/מועצה -> LocalAuthority; אגודה/אגודות -> Association; מוסד/מוסדות תרבות -> CulturalInstitution
   - Field: תרבות -> Culture; ספורט -> Sport; מוזיאון/מוזיאונים -> Museums; ספרייה/ספריות -> Libraries
   - Status: הוגשה/הוגשו/הגשה -> Submitted; בבדיקה/בדיקה/בטיפול -> InReview; אושרה/אושרו/מאושרות -> Approved; נדחתה/נדחו/דחויות -> Rejected
-  - Year: regex `\b(20\d{2})\b`; also "השנה"/"שנה שעברה" relative to current year.
+  - Year: regex `(?<!\d)(20\d{2})(?!\d)` (not `\b`: in .NET Hebrew letters are word characters, so `\b` fails on "ב2025"); also "השנה"/"שנה שעברה" relative to current year. A year outside the supported list (2023-2025) is ignored (treated as not recognized).
 - Ambiguity: "מוסד תרבות" must map to ApplicantType=CulturalInstitution and must NOT also set Field=Culture. Match multi-word phrases before single words.
-- If nothing is recognized, return all-null filters plus a hint; the API returns 200 with a message, not an error.
+- If nothing is recognized, return all-null filters. The API then returns 200 with `recognized: false`, does NOT run the search, and returns an empty page; the client shows its own Hebrew hint (see `docs/API.md`). `UnrecognizedHints` is internal (logging/tests) and not exposed by the API.
+- `Provider` is the lowercase provider id (`"keyword"`), returned as `provider` in `NaturalSearchResponse`.
 
 ## LLM parser (NOT implemented in this POC - design reference for README question 2 only)
 - Prompt the model to return strict JSON matching ParsedQuery's four fields with enum values from a fixed list; validate and map; on any failure fall back to the keyword parser.

@@ -26,7 +26,9 @@ client/src/app/
 - Container/presentational split: only `search-page` talks to services; children get data via inputs and emit events.
 - Typed reactive forms (`FormGroup<{...}>`, `nonNullable` where useful). "All" option = `null`.
 - HTTP: `provideHttpClient(withFetch())`; services return `Observable<T>`; build query params with `HttpParams`, skipping null values.
-- Errors: a functional `HttpInterceptorFn` that surfaces a snackbar message from ProblemDetails `title`/`detail`.
+- Models: interface/type names identical to `docs/API.md` (`SupportRequestDto`, `PagedResult<T>`, `SearchFilters`, `NaturalSearchRequest`, `NaturalSearchResponse`, `SavedQueryDto`, `CreateSavedQueryRequest`, `LookupsDto`, `LookupOption<T>`); enums as string-literal union types.
+- Errors: a functional `HttpInterceptorFn` that shows a snackbar with ProblemDetails `detail`, else the first message in `errors`, else `title`.
+- Free text with `recognized: false`: keep the form unchanged and show an inline hint, not the empty-results state.
 - UI library: Angular Material (form fields, select, table, paginator, snackbar, chips, progress bar). Keep custom CSS minimal.
 - RTL + Hebrew: `<html lang="he" dir="rtl">`; UI text in Hebrew; code and comments in English.
 - Lookup labels come from `GET /api/lookups`; never hard-code Hebrew enum labels.
