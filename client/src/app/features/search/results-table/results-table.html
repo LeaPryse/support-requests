@@ -1,0 +1,100 @@
+<div class="progress-slot">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="טוען תוצאות" />
+  }
+</div>
+
+@if (failed() && !loading()) {
+  <div class="state state-error" role="alert">
+    <mat-icon>error_outline</mat-icon>
+    <span>לא ניתן לטעון את התוצאות.</span>
+    <button mat-stroked-button type="button" (click)="retry.emit()">נסה שוב</button>
+  </div>
+}
+
+<div class="table-scroll">
+  <table mat-table [dataSource]="items()" class="results" [class.dimmed]="loading()">
+    <ng-container matColumnDef="requestNumber">
+      <th mat-header-cell *matHeaderCellDef>מס' בקשה</th>
+      <td mat-cell *matCellDef="let row" class="nowrap">{{ row.requestNumber }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="organizationName">
+      <th mat-header-cell *matHeaderCellDef>שם הגוף</th>
+      <td mat-cell *matCellDef="let row">{{ row.organizationName }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="applicantType">
+      <th mat-header-cell *matHeaderCellDef>סוג גוף</th>
+      <td mat-cell *matCellDef="let row">
+        {{ row.applicantType | lookupLabel: lookups()?.applicantTypes }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="field">
+      <th mat-header-cell *matHeaderCellDef>תחום</th>
+      <td mat-cell *matCellDef="let row">{{ row.field | lookupLabel: lookups()?.fields }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>סטטוס</th>
+      <td mat-cell *matCellDef="let row">
+        <span class="status-badge" [attr.data-status]="row.status">
+          {{ row.status | lookupLabel: lookups()?.statuses }}
+        </span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="year">
+      <th mat-header-cell *matHeaderCellDef>שנה</th>
+      <td mat-cell *matCellDef="let row">{{ row.year }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="requestedAmount">
+      <th mat-header-cell *matHeaderCellDef>סכום מבוקש</th>
+      <td mat-cell *matCellDef="let row" class="nowrap">
+        {{ row.requestedAmount | currency: 'ILS' : 'symbol' : '1.0-2' }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="approvedAmount">
+      <th mat-header-cell *matHeaderCellDef>סכום מאושר</th>
+      <td mat-cell *matCellDef="let row" class="nowrap">
+        @if (row.approvedAmount !== null) {
+          {{ row.approvedAmount | currency: 'ILS' : 'symbol' : '1.0-2' }}
+        } @else {
+          <span class="muted">—</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="submittedAt">
+      <th mat-header-cell *matHeaderCellDef>תאריך הגשה</th>
+      <td mat-cell *matCellDef="let row" class="nowrap">{{ row.submittedAt | date: 'dd/MM/yyyy' }}</td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell empty" [attr.colspan]="columns.length">
+        @if (loading() || !searched()) {
+          טוען...
+        } @else if (!failed()) {
+          לא נמצאו בקשות התואמות לחיפוש
+        }
+      </td>
+    </tr>
+  </table>
+</div>
+
+<mat-paginator
+  [length]="totalCount()"
+  [pageIndex]="page() - 1"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="pageSizeOptions"
+  [disabled]="loading()"
+  showFirstLastButtons
+  (page)="onPage($event)"
+  aria-label="בחירת עמוד"
+/>

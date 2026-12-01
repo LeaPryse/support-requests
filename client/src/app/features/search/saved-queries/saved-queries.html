@@ -1,0 +1,40 @@
+<h2 class="title">שאילתות שמורות</h2>
+
+<div class="progress-slot">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="טוען שאילתות שמורות" />
+  }
+</div>
+
+@if (views().length === 0 && !loading()) {
+  <p class="empty">אין עדיין שאילתות שמורות.</p>
+}
+
+<ul class="list">
+  @for (view of views(); track view.query.id) {
+    <li class="item">
+      <div class="info">
+        <div class="name">{{ view.query.name }}</div>
+        <div class="summary">{{ view.summary }}</div>
+        @if (view.query.freeText) {
+          <div class="free-text" [matTooltip]="view.query.freeText">"{{ view.query.freeText }}"</div>
+        }
+      </div>
+      <div class="actions">
+        <button mat-stroked-button type="button" [disabled]="disabled()" (click)="run.emit(view.query)">
+          הרץ
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="disabled()"
+          (click)="remove.emit(view.query)"
+          [attr.aria-label]="'מחק את ' + view.query.name"
+          matTooltip="מחק"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    </li>
+  }
+</ul>

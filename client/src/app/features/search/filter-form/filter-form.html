@@ -1,0 +1,46 @@
+<form class="filter-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+  <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+    <mat-label>סוג גוף</mat-label>
+    <mat-select formControlName="applicantType" placeholder="הכל">
+      <mat-option [value]="null">הכל</mat-option>
+      @for (option of lookups()?.applicantTypes ?? []; track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+    <mat-label>תחום</mat-label>
+    <mat-select formControlName="field" placeholder="הכל">
+      <mat-option [value]="null">הכל</mat-option>
+      @for (option of lookups()?.fields ?? []; track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+    <mat-label>סטטוס</mat-label>
+    <mat-select formControlName="status" placeholder="הכל">
+      <mat-option [value]="null">הכל</mat-option>
+      @for (option of lookups()?.statuses ?? []; track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+    <mat-label>שנה</mat-label>
+    <mat-select formControlName="year" placeholder="הכל">
+      <mat-option [value]="null">הכל</mat-option>
+      @for (year of lookups()?.years ?? []; track year) {
+        <mat-option [value]="year">{{ year }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="loading()">חפש</button>
+    <button mat-stroked-button type="button" (click)="onClear()" [disabled]="loading()">נקה</button>
+  </div>
+</form>

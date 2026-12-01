@@ -1,0 +1,62 @@
+<div class="layout">
+  <main class="main">
+    <mat-card appearance="outlined" class="panel">
+      <mat-card-content>
+        <app-free-text-query
+          [loading]="loading()"
+          [state]="freeTextState()"
+          [recognizedLabels]="recognizedLabels()"
+          (asked)="onAsk($event)"
+        />
+
+        <div class="filters">
+          <app-filter-form
+            [lookups]="lookups()"
+            [filters]="filters()"
+            [loading]="loading()"
+            (filtersEdited)="onFiltersEdited($event)"
+            (searchRequested)="onSearch($event)"
+            (cleared)="onClear()"
+          />
+        </div>
+
+        <div class="save-row">
+          <button mat-stroked-button type="button" (click)="openSaveDialog()">
+            <mat-icon>bookmark_add</mat-icon>
+            שמור שאילתה
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="panel">
+      <app-results-table
+        [items]="results()"
+        [totalCount]="totalCount()"
+        [page]="page()"
+        [pageSize]="pageSize()"
+        [lookups]="lookups()"
+        [loading]="loading()"
+        [failed]="searchFailed()"
+        [searched]="searched()"
+        (pageChange)="onPageChange($event)"
+        (retry)="onRetry()"
+      />
+    </mat-card>
+  </main>
+
+  <aside class="side">
+    <mat-card appearance="outlined" class="panel">
+      <mat-card-content>
+        <app-saved-queries
+          [queries]="savedQueries()"
+          [lookups]="lookups()"
+          [loading]="savedQueriesLoading()"
+          [disabled]="loading()"
+          (run)="onRunSavedQuery($event)"
+          (remove)="onDeleteSavedQuery($event)"
+        />
+      </mat-card-content>
+    </mat-card>
+  </aside>
+</div>

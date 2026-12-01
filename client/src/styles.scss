@@ -1,0 +1,30 @@
+// Angular Material 3 theme (CSS variables) + minimal global styles.
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme((
+    color: (
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+    typography: (
+      plain-family: ('Rubik', 'Segoe UI', Arial, sans-serif),
+      brand-family: ('Rubik', 'Segoe UI', Arial, sans-serif),
+    ),
+    density: 0,
+  ));
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  color-scheme: light;
+  background-color: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  font-family: 'Rubik', 'Segoe UI', Arial, sans-serif;
+  margin: 0;
+}

@@ -1,0 +1,40 @@
+<form class="free-text" (ngSubmit)="onSubmit()">
+  <mat-form-field appearance="outline" class="question" subscriptSizing="dynamic">
+    <mat-label>שאלה חופשית</mat-label>
+    <input
+      matInput
+      [formControl]="text"
+      [maxlength]="maxLength"
+      placeholder="הצג בקשות שאושרו לעמותות בספורט ב-2025"
+      autocomplete="off"
+    />
+    @if (text.touched && text.hasError('required')) {
+      <mat-error>נא להקליד שאלה</mat-error>
+    } @else if (text.touched && text.hasError('minlength')) {
+      <mat-error>השאלה קצרה מדי</mat-error>
+    }
+  </mat-form-field>
+  <button mat-flat-button type="submit" class="ask" [disabled]="loading()">
+    <mat-icon>search</mat-icon>
+    חפש
+  </button>
+</form>
+
+@switch (state()) {
+  @case ('recognized') {
+    <div class="recognized" aria-live="polite">
+      <span class="recognized-label">הובן כ:</span>
+      <mat-chip-set aria-label="פרמטרים שזוהו">
+        @for (label of recognizedLabels(); track label) {
+          <mat-chip highlighted>{{ label }}</mat-chip>
+        }
+      </mat-chip-set>
+    </div>
+  }
+  @case ('unrecognized') {
+    <p class="hint" role="status">
+      <mat-icon inline>info</mat-icon>
+      לא זוהו פרמטרי חיפוש בשאלה. נסו לציין סוג גוף, תחום, סטטוס או שנה.
+    </p>
+  }
+}
